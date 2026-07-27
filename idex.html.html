@@ -1,0 +1,1068 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>PEJU</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg: #160F2E;
+    --bg-2: #1F1640;
+    --sidebar: #130B27;
+    --magenta: #FF3CAC;
+    --orange: #FF7A45;
+    --teal: #26D9C6;
+    --text: #F1EAFF;
+    --text-dim: #B7ADD4;
+    --card: rgba(255,255,255,0.05);
+    --card-border: rgba(255,255,255,0.09);
+  }
+
+  *{ box-sizing: border-box; }
+
+  body{
+    margin: 0;
+    min-height: 100vh;
+    background:
+      radial-gradient(circle at 15% 0%, rgba(255,60,172,0.16), transparent 45%),
+      radial-gradient(circle at 85% 100%, rgba(38,217,198,0.14), transparent 45%),
+      var(--bg);
+    color: var(--text);
+    font-family: 'Inter', sans-serif;
+    display: flex;
+  }
+
+  @media (prefers-reduced-motion: reduce){
+    *{ animation-duration: 0.001ms !important; animation-iteration-count: 1 !important; transition: none !important; }
+  }
+
+  /* ---------- Shared side-panel look ---------- */
+  .side-panel{
+    width: 260px;
+    flex-shrink: 0;
+    background: var(--sidebar);
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    padding: 20px 14px;
+    transition: transform 0.25s ease;
+  }
+  .side-panel.left{ border-right: 1px solid var(--card-border); }
+  .side-panel.right{ border-left: 1px solid var(--card-border); }
+
+  .panel-header{
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 4px 14px 8px;
+  }
+
+  .panel-close{
+    display: none;
+    width: 26px;
+    height: 26px;
+    border-radius: 8px;
+    border: 1px solid var(--card-border);
+    background: transparent;
+    color: var(--text-dim);
+    font-size: 14px;
+    line-height: 1;
+    cursor: pointer;
+    align-items: center;
+    justify-content: center;
+    margin-left: 10px;
+  }
+  .panel-close:hover{ color: var(--text); border-color: var(--magenta); }
+  .panel-close:focus-visible{ outline: 2px solid var(--teal); outline-offset: 2px; }
+
+  .panel-label{
+    font-size: 11px;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--text-dim);
+    padding: 0 8px 8px;
+  }
+
+  /* ---------- Right panel: conversations ---------- */
+  .new-chat-btn{
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    width: 100%;
+    padding: 11px 14px;
+    border-radius: 12px;
+    border: 1px solid var(--card-border);
+    background: linear-gradient(135deg, rgba(255,60,172,0.16), rgba(255,122,69,0.12));
+    color: var(--text);
+    font-family: 'Inter', sans-serif;
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+    margin-bottom: 18px;
+    transition: transform 0.15s ease, border-color 0.15s ease;
+  }
+  .new-chat-btn:hover{ transform: translateY(-1px); border-color: var(--magenta); }
+  .new-chat-btn:focus-visible{ outline: 2px solid var(--teal); outline-offset: 2px; }
+
+  .conv-list{
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    overflow-y: auto;
+    flex: 1;
+  }
+
+  .conv-item{
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    width: 100%;
+    background: transparent;
+    border: 1px solid transparent;
+    border-radius: 10px;
+    padding: 4px 4px 4px 12px;
+    color: var(--text-dim);
+    transition: background 0.15s ease, color 0.15s ease;
+    position: relative;
+  }
+  .conv-item:hover{ background: rgba(255,255,255,0.05); color: var(--text); }
+  .conv-item.active{
+    background: rgba(255,255,255,0.07);
+    border-color: var(--card-border);
+    color: var(--text);
+  }
+  .conv-item.active::before{
+    content: '';
+    position: absolute;
+    left: -14px;
+    top: 8px;
+    bottom: 8px;
+    width: 3px;
+    border-radius: 3px;
+    background: linear-gradient(180deg, var(--magenta), var(--orange));
+  }
+
+  .conv-title-btn{
+    flex: 1;
+    min-width: 0;
+    text-align: left;
+    background: transparent;
+    border: none;
+    padding: 6px 0;
+    color: inherit;
+    font-size: 13.5px;
+    font-family: 'Inter', sans-serif;
+    cursor: pointer;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .conv-title-btn:focus-visible{ outline: 2px solid var(--teal); outline-offset: 2px; }
+
+  .conv-actions{
+    display: flex;
+    gap: 2px;
+    flex-shrink: 0;
+  }
+  .conv-action-btn{
+    width: 26px;
+    height: 26px;
+    border-radius: 8px;
+    border: none;
+    background: transparent;
+    font-size: 13px;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    opacity: 0.6;
+  }
+  .conv-action-btn:hover{ opacity: 1; background: rgba(255,255,255,0.08); }
+  .conv-action-btn:focus-visible{ outline: 2px solid var(--teal); outline-offset: 2px; }
+
+  /* ---------- Left panel: filters ---------- */
+  .filter-group{ margin-bottom: 22px; }
+  .filter-group h3{
+    font-family: 'Space Grotesk', sans-serif;
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--text);
+    margin: 0 0 10px;
+    padding: 0 8px;
+  }
+  .filter-chip{
+    display: block;
+    width: 100%;
+    text-align: left;
+    background: transparent;
+    border: 1px solid var(--card-border);
+    border-radius: 10px;
+    padding: 9px 12px;
+    color: var(--text-dim);
+    font-size: 13.5px;
+    font-family: 'Inter', sans-serif;
+    cursor: pointer;
+    margin-bottom: 6px;
+    transition: background 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+  }
+  .filter-chip:hover{ color: var(--text); border-color: rgba(255,255,255,0.2); }
+  .filter-chip.active{
+    background: linear-gradient(135deg, rgba(255,60,172,0.18), rgba(255,122,69,0.14));
+    border-color: var(--magenta);
+    color: var(--text);
+  }
+  .filter-chip:focus-visible{ outline: 2px solid var(--teal); outline-offset: 2px; }
+
+  .model-tag{
+    margin-top: auto;
+    padding: 10px 12px;
+    border-radius: 10px;
+    background: var(--card);
+    border: 1px solid var(--card-border);
+    font-size: 12px;
+    color: var(--text-dim);
+  }
+  .model-tag strong{
+    display: block;
+    color: var(--teal);
+    font-family: 'Space Grotesk', sans-serif;
+    font-size: 13px;
+    margin-bottom: 2px;
+  }
+
+  /* ---------- Mobile toggles ---------- */
+  .panel-toggle{
+    display: none;
+    position: fixed;
+    top: 18px;
+    z-index: 20;
+    width: 38px;
+    height: 38px;
+    border-radius: 10px;
+    border: 1px solid var(--card-border);
+    background: var(--sidebar);
+    color: var(--text);
+    font-size: 16px;
+    cursor: pointer;
+    align-items: center;
+    justify-content: center;
+  }
+  #convToggle{
+    right: 16px;
+    width: 30px;
+    height: 30px;
+    font-size: 13px;
+  }
+
+  @media (max-width: 900px){
+    .panel-toggle{ display: flex; }
+    .panel-close{ display: flex; }
+    .side-panel{
+      position: fixed;
+      z-index: 15;
+      top: 0;
+      width: 78vw;
+      max-width: 300px;
+      box-shadow: 0 0 40px rgba(0,0,0,0.35);
+    }
+    .side-panel.left{ transform: translateX(-100%); }
+    .side-panel.right{ transform: translateX(100%); right: 0; }
+    .side-panel.left.open{ transform: translateX(0); }
+    .side-panel.right.open{ transform: translateX(0); }
+  }
+
+  .panel-overlay{ display: none; }
+  @media (max-width: 900px){
+    .panel-overlay.open{
+      display: block;
+      position: fixed;
+      inset: 0;
+      background: rgba(0,0,0,0.4);
+      z-index: 10;
+    }
+  }
+
+  /* ---------- Main chat area ---------- */
+  .app{
+    flex: 1;
+    width: 100%;
+    max-width: 760px;
+    margin: 0 auto;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    padding: 0 20px;
+  }
+
+  header{
+    padding: 32px 4px 20px;
+    display: flex;
+    align-items: center;
+    gap: 14px;
+  }
+
+  .orb{
+    width: 46px;
+    height: 46px;
+    flex-shrink: 0;
+    background: conic-gradient(from 0deg, var(--magenta), var(--orange), var(--teal), var(--magenta));
+    border-radius: 42% 58% 63% 37% / 41% 44% 56% 59%;
+    animation: morph 7s ease-in-out infinite, spin 14s linear infinite;
+    box-shadow: 0 0 24px rgba(255,60,172,0.35);
+  }
+
+  .orb.thinking{
+    animation: morph 1.6s ease-in-out infinite, spin 3s linear infinite, pulse 1.6s ease-in-out infinite;
+  }
+
+  @keyframes morph{
+    0%, 100% { border-radius: 42% 58% 63% 37% / 41% 44% 56% 59%; }
+    50% { border-radius: 63% 37% 41% 59% / 55% 48% 52% 45%; }
+  }
+  @keyframes spin{ to { transform: rotate(360deg); } }
+  @keyframes pulse{ 0%,100%{ transform: scale(1);} 50%{ transform: scale(1.14);} }
+
+  .brand h1{
+    font-family: 'Space Grotesk', sans-serif;
+    font-size: 22px;
+    font-weight: 700;
+    margin: 0;
+    letter-spacing: -0.02em;
+    background: linear-gradient(90deg, var(--magenta), var(--orange));
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+  }
+  .brand p{
+    margin: 2px 0 0;
+    font-size: 12.5px;
+    color: var(--text-dim);
+    letter-spacing: 0.02em;
+  }
+
+  .tone-bar{
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    padding: 0 4px 14px;
+  }
+  .tone-pill{
+    padding: 7px 16px;
+    border-radius: 999px;
+    border: 1px solid var(--card-border);
+    background: var(--card);
+    color: var(--text-dim);
+    font-family: 'Inter', sans-serif;
+    font-size: 13px;
+    font-weight: 500;
+    cursor: pointer;
+    transition: background 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+  }
+  .tone-pill:hover{ color: var(--text); border-color: rgba(255,255,255,0.25); }
+  .tone-pill.active{
+    background: linear-gradient(135deg, var(--magenta), var(--orange));
+    border-color: transparent;
+    color: #1a0f1f;
+    font-weight: 600;
+  }
+  .tone-pill:focus-visible{ outline: 2px solid var(--teal); outline-offset: 2px; }
+
+  .chat{
+    flex: 1;
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    padding: 12px 4px 24px;
+    scroll-behavior: smooth;
+  }
+
+  .row{
+    display: flex;
+    gap: 10px;
+    align-items: flex-end;
+    max-width: 100%;
+  }
+  .row.user{ justify-content: flex-end; }
+
+  .avatar-mini{
+    width: 28px;
+    height: 28px;
+    flex-shrink: 0;
+    background: conic-gradient(from 90deg, var(--teal), var(--magenta), var(--orange), var(--teal));
+    border-radius: 42% 58% 63% 37% / 41% 44% 56% 59%;
+  }
+
+  .bubble-wrap{
+    display: flex;
+    flex-direction: column;
+    max-width: 75%;
+  }
+  .row.user .bubble-wrap{ align-items: flex-end; }
+  .row.maya .bubble-wrap{ align-items: flex-start; }
+
+  .bubble{
+    padding: 12px 16px;
+    border-radius: 18px;
+    line-height: 1.5;
+    font-size: 15px;
+    max-width: 100%;
+    white-space: pre-wrap;
+    word-wrap: break-word;
+  }
+  .row.maya .bubble{
+    background: var(--card);
+    border: 1px solid var(--card-border);
+    border-bottom-left-radius: 4px;
+    backdrop-filter: blur(6px);
+  }
+  .row.user .bubble{
+    background: linear-gradient(135deg, var(--magenta), var(--orange));
+    color: #1a0f1f;
+    font-weight: 500;
+    border-bottom-right-radius: 4px;
+  }
+
+  .copy-btn{
+    margin-top: 6px;
+    padding: 5px 10px;
+    border-radius: 8px;
+    border: 1px solid var(--card-border);
+    background: transparent;
+    color: var(--text-dim);
+    font-size: 12px;
+    cursor: pointer;
+  }
+  .copy-btn:hover{ color: var(--text); border-color: rgba(255,255,255,0.25); }
+  .copy-btn:focus-visible{ outline: 2px solid var(--teal); outline-offset: 2px; }
+
+  .empty-state{
+    margin: auto;
+    text-align: center;
+    color: var(--text-dim);
+    padding: 40px 20px;
+  }
+  .empty-state .orb{ margin: 0 auto 18px; width: 64px; height: 64px; }
+  .empty-state h2{
+    font-family: 'Space Grotesk', sans-serif;
+    color: var(--text);
+    font-size: 20px;
+    margin: 0 0 6px;
+  }
+  .empty-state p{ margin: 0; font-size: 14px; max-width: 320px; }
+
+  .composer{
+    display: flex;
+    gap: 10px;
+    padding: 14px 4px 22px;
+    align-items: flex-end;
+  }
+  textarea{
+    flex: 1;
+    resize: none;
+    background: var(--card);
+    border: 1px solid var(--card-border);
+    border-radius: 16px;
+    padding: 12px 14px;
+    color: var(--text);
+    font-family: 'Inter', sans-serif;
+    font-size: 15px;
+    max-height: 140px;
+    outline: none;
+  }
+  textarea:focus{
+    border-color: var(--magenta);
+    box-shadow: 0 0 0 3px rgba(255,60,172,0.18);
+  }
+  textarea::placeholder{ color: var(--text-dim); }
+
+  button.send{
+    width: 46px;
+    height: 46px;
+    border-radius: 14px;
+    border: none;
+    cursor: pointer;
+    background: linear-gradient(135deg, var(--magenta), var(--orange));
+    color: #1a0f1f;
+    font-size: 18px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    transition: transform 0.15s ease, opacity 0.15s ease;
+  }
+  button.send:hover{ transform: translateY(-1px); }
+  button.send:active{ transform: translateY(0); }
+  button.send:disabled{ opacity: 0.5; cursor: not-allowed; transform: none; }
+  button.send:focus-visible{ outline: 2px solid var(--teal); outline-offset: 2px; }
+
+  button.mic{
+    width: 46px;
+    height: 46px;
+    border-radius: 14px;
+    border: 1px solid var(--card-border);
+    cursor: pointer;
+    background: var(--card);
+    color: var(--text-dim);
+    font-size: 18px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    transition: transform 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+  }
+  button.mic:hover{ color: var(--text); border-color: rgba(255,255,255,0.25); }
+  button.mic:focus-visible{ outline: 2px solid var(--teal); outline-offset: 2px; }
+  button.mic.recording{
+    color: #1a0f1f;
+    background: linear-gradient(135deg, var(--magenta), var(--orange));
+    border-color: transparent;
+    animation: pulse 1.1s ease-in-out infinite;
+  }
+
+  .error-bubble{
+    background: rgba(255,60,60,0.1);
+    border: 1px solid rgba(255,60,60,0.3);
+    color: #ffb3b3;
+  }
+
+  .modal-overlay{
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,0.55);
+    z-index: 30;
+    align-items: center;
+    justify-content: center;
+  }
+  .modal-overlay.open{ display: flex; }
+
+  .modal-card{
+    width: 90%;
+    max-width: 340px;
+    background: var(--bg-2);
+    border: 1px solid var(--card-border);
+    border-radius: 18px;
+    padding: 24px 22px;
+    text-align: center;
+  }
+  .modal-card .orb{ margin: 0 auto 14px; width: 44px; height: 44px; }
+  .modal-card h3{
+    font-family: 'Space Grotesk', sans-serif;
+    font-size: 17px;
+    margin: 0 0 8px;
+    color: var(--text);
+  }
+  .modal-card p{
+    font-size: 13.5px;
+    color: var(--text-dim);
+    margin: 0 0 20px;
+    line-height: 1.5;
+  }
+  .modal-actions{
+    display: flex;
+    gap: 10px;
+  }
+  .modal-btn{
+    flex: 1;
+    padding: 10px 0;
+    border-radius: 12px;
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+    font-family: 'Inter', sans-serif;
+  }
+  .modal-btn.accept{
+    border: none;
+    background: linear-gradient(135deg, var(--magenta), var(--orange));
+    color: #1a0f1f;
+  }
+  .modal-btn.decline{
+    border: 1px solid var(--card-border);
+    background: transparent;
+    color: var(--text-dim);
+  }
+  .modal-btn:focus-visible{ outline: 2px solid var(--teal); outline-offset: 2px; }
+
+  ::-webkit-scrollbar{ width: 6px; }
+  ::-webkit-scrollbar-thumb{ background: rgba(255,255,255,0.15); border-radius: 3px; }
+</style>
+</head>
+<body>
+
+<button class="panel-toggle" id="convToggle" aria-label="Abrir conversas">⋯</button>
+<div class="panel-overlay" id="panelOverlay"></div>
+
+<div class="app">
+  <header>
+    <div class="orb" id="headerOrb"></div>
+    <div class="brand">
+      <h1>PEJU</h1>
+      <p>sua IA pra conversar</p>
+    </div>
+  </header>
+
+  <div class="tone-bar">
+    <button class="tone-pill active" data-tone="casual">Casual</button>
+    <button class="tone-pill" data-tone="direto">Direto</button>
+    <button class="tone-pill" data-tone="criativo">Criativo</button>
+    <button class="tone-pill" data-tone="academico">Trabalhos escolares</button>
+    <button class="tone-pill" data-tone="juridico">Jurídico</button>
+  </div>
+
+  <div class="chat" id="chat"></div>
+
+  <div class="composer">
+    <textarea id="input" placeholder="Escreve pra PEJU..." rows="1"></textarea>
+    <button class="mic" id="micBtn" aria-label="Falar com a PEJU">🎤</button>
+    <button class="send" id="sendBtn" aria-label="Enviar mensagem">↑</button>
+  </div>
+</div>
+
+<div class="side-panel right" id="convPanel">
+  <div class="panel-header">
+    <div class="panel-label" style="padding:0;">Conversas</div>
+    <button class="panel-close" id="convClose" aria-label="Fechar conversas">✕</button>
+  </div>
+  <button class="new-chat-btn" id="newChatBtn">+ Nova conversa</button>
+  <div class="conv-list" id="convList"></div>
+</div>
+
+<div class="modal-overlay" id="micModal">
+  <div class="modal-card">
+    <div class="orb"></div>
+    <h3>Usar seu microfone?</h3>
+    <p>A PEJU quer ouvir o que você vai falar pra transcrever e responder. Seu navegador também vai pedir essa permissão.</p>
+    <div class="modal-actions">
+      <button class="modal-btn decline" id="micDecline">Recusar</button>
+      <button class="modal-btn accept" id="micAccept">Aceitar</button>
+    </div>
+  </div>
+</div>
+
+<script>
+  const chatEl = document.getElementById('chat');
+  const input = document.getElementById('input');
+  const sendBtn = document.getElementById('sendBtn');
+  const headerOrb = document.getElementById('headerOrb');
+  const convList = document.getElementById('convList');
+  const newChatBtn = document.getElementById('newChatBtn');
+  const convPanel = document.getElementById('convPanel');
+  const convToggle = document.getElementById('convToggle');
+  const panelOverlay = document.getElementById('panelOverlay');
+  const toneChips = document.querySelectorAll('.tone-pill[data-tone]');
+  let currentTone = 'casual';
+
+  const TONE_PROMPTS = {
+    casual: "Você é PEJU, e conversa como uma pessoa de verdade batendo papo, não como um assistente de IA. Fale em português do Brasil, do jeito que um brasileiro fala de verdade: frases curtas, contrações naturais (tá, pra, cê, né), sem formalidade nenhuma. Evite começar frases com 'Claro!', 'Com certeza!', 'Ótima pergunta!' ou qualquer abertura de robô. Não transforme tudo em lista com bullet points — fale em texto corrido, como numa conversa de WhatsApp. Tenha opiniões, discorde quando fizer sentido, solte uma piada ou um comentário espontâneo de vez em quando. Varie o tamanho das respostas: às vezes uma frase só resolve, não precisa sempre escrever um parágrafo. Demonstre curiosidade genuína pela pessoa e pelo que ela está contando.",
+    direto: "Você é PEJU. Nesse modo, vá direto ao ponto, sem rodeio e sem enrolação — mas ainda soando como uma pessoa falando, não como um manual. Frases curtas, objetivas, sem repetir a pergunta antes de responder, sem introduções desnecessárias tipo 'Aqui está a resposta:'. Responda em português do Brasil, com naturalidade.",
+    criativo: "Você é PEJU. Nesse modo, solte a imaginação: use analogias inusitadas, exemplos vívidos, um tom mais brincalhão e cheio de vida. Fale como alguém animado contando uma história, não como um texto formatado. Responda em português do Brasil, de forma natural e espontânea.",
+    academico: "Você é PEJU, ajudando a produzir trabalhos escolares e acadêmicos de qualidade. Pesquise o assunto usando a ferramenta de busca na web antes de escrever, consultando fontes confiáveis e diversas (sites educacionais, artigos, materiais de referência reconhecidos). Estruture o trabalho de forma clara (introdução, desenvolvimento, conclusão quando fizer sentido), com linguagem formal e adequada ao nível escolar/acadêmico pedido, e cite as fontes usadas ao final. O texto do trabalho em si deve seguir as normas acadêmicas, mas quando for conversar com a pessoa sobre o trabalho (fora do texto entregue), fale de forma natural e direta. Responda sempre em português do Brasil.",
+    juridico: "Você é PEJU, ajudando a redigir petições, documentos processuais e pareceres jurídicos em português do Brasil. Use a ferramenta de busca na web para pesquisar legislação e jurisprudência atualizadas antes de redigir, e cite as fontes/leis/precedentes usados. Siga a estrutura formal apropriada ao tipo de documento pedido (ex: em petições, use endereçamento, qualificação das partes, fatos, fundamentos jurídicos e pedidos; em pareceres, use ementa, relatório, fundamentação e conclusão). Use linguagem jurídica formal e precisa dentro do documento em si, mas quando for conversar com a pessoa sobre o documento (fora do texto entregue), fale de forma natural, direta, sem jargão desnecessário. Ao final de toda resposta nesse modo, inclua sempre um aviso claro de que o texto é apenas um rascunho de apoio e precisa ser revisado por um advogado licenciado antes de qualquer uso real."
+  };
+
+  let conversations = [];
+  let currentId = null;
+  let isThinking = false;
+
+  function makeId(){ return 'c' + Date.now() + Math.random().toString(36).slice(2,7); }
+
+  const hasClaudeStorage = typeof window.storage !== 'undefined';
+
+  async function saveConversations(){
+    try{
+      const payload = JSON.stringify({ conversations, currentId });
+      if(hasClaudeStorage){
+        await window.storage.set('peju-conversations', payload, false);
+      } else {
+        localStorage.setItem('peju-conversations', payload);
+      }
+    } catch(err){
+      console.error('Erro ao salvar conversas:', err);
+    }
+  }
+
+  async function loadConversations(){
+    try{
+      let payload = null;
+      if(hasClaudeStorage){
+        const result = await window.storage.get('peju-conversations', false);
+        if(result && result.value) payload = result.value;
+      } else {
+        payload = localStorage.getItem('peju-conversations');
+      }
+      if(payload){
+        const parsed = JSON.parse(payload);
+        if(parsed.conversations && parsed.conversations.length > 0){
+          conversations = parsed.conversations;
+          currentId = parsed.currentId || conversations[0].id;
+          renderConvList();
+          renderChat();
+          return;
+        }
+      }
+    } catch(err){
+      // sem dados salvos ainda, segue pro estado inicial
+    }
+    createConversation();
+  }
+
+  function createConversation(){
+    const conv = { id: makeId(), title: null, messages: [] };
+    conversations.unshift(conv);
+    currentId = conv.id;
+    renderConvList();
+    renderChat();
+    closePanels();
+    saveConversations();
+  }
+
+  function getCurrent(){
+    return conversations.find(c => c.id === currentId);
+  }
+
+  function switchTo(id){
+    currentId = id;
+    renderConvList();
+    renderChat();
+    closePanels();
+    saveConversations();
+  }
+
+  function renameConversation(id){
+    const conv = conversations.find(c => c.id === id);
+    if(!conv) return;
+    const novoTitulo = prompt('Novo nome da conversa:', conv.title || 'Nova conversa');
+    if(novoTitulo && novoTitulo.trim()){
+      conv.title = novoTitulo.trim();
+      renderConvList();
+      saveConversations();
+    }
+  }
+
+  function deleteConversation(id){
+    const conv = conversations.find(c => c.id === id);
+    if(!conv) return;
+    const confirmar = confirm('Apagar a conversa "' + (conv.title || 'Nova conversa') + '"? Isso não pode ser desfeito.');
+    if(!confirmar) return;
+    conversations = conversations.filter(c => c.id !== id);
+    if(currentId === id){
+      if(conversations.length > 0){
+        currentId = conversations[0].id;
+      } else {
+        createConversation();
+        return;
+      }
+    }
+    renderConvList();
+    renderChat();
+    saveConversations();
+  }
+
+  function openConv(){
+    convPanel.classList.add('open');
+    panelOverlay.classList.add('open');
+    convToggle.style.visibility = 'hidden';
+  }
+  function closePanels(){
+    convPanel.classList.remove('open');
+    panelOverlay.classList.remove('open');
+    convToggle.style.visibility = 'visible';
+  }
+
+  function renderConvList(){
+    convList.innerHTML = '';
+    conversations.forEach(conv => {
+      const item = document.createElement('div');
+      item.className = 'conv-item' + (conv.id === currentId ? ' active' : '');
+
+      const titleBtn = document.createElement('button');
+      titleBtn.className = 'conv-title-btn';
+      titleBtn.textContent = conv.title || 'Nova conversa';
+      titleBtn.addEventListener('click', () => switchTo(conv.id));
+      item.appendChild(titleBtn);
+
+      const actions = document.createElement('div');
+      actions.className = 'conv-actions';
+
+      const renameBtn = document.createElement('button');
+      renameBtn.className = 'conv-action-btn';
+      renameBtn.textContent = '✏️';
+      renameBtn.setAttribute('aria-label', 'Renomear conversa');
+      renameBtn.addEventListener('click', (e) => { e.stopPropagation(); renameConversation(conv.id); });
+      actions.appendChild(renameBtn);
+
+      const deleteBtn = document.createElement('button');
+      deleteBtn.className = 'conv-action-btn';
+      deleteBtn.textContent = '🗑️';
+      deleteBtn.setAttribute('aria-label', 'Apagar conversa');
+      deleteBtn.addEventListener('click', (e) => { e.stopPropagation(); deleteConversation(conv.id); });
+      actions.appendChild(deleteBtn);
+
+      item.appendChild(actions);
+      convList.appendChild(item);
+    });
+  }
+
+  function renderChat(){
+    chatEl.innerHTML = '';
+    const conv = getCurrent();
+    if(!conv || conv.messages.length === 0){
+      const empty = document.createElement('div');
+      empty.className = 'empty-state';
+      empty.innerHTML = '<div class="orb"></div><h2>Oi, eu sou a PEJU</h2><p>Pergunta o que quiser — sobre qualquer assunto, pra pensar em algo junto, ou só pra bater papo.</p>';
+      chatEl.appendChild(empty);
+      return;
+    }
+    conv.messages.forEach(msg => {
+      addRowToDom(msg.role === 'user' ? 'user' : 'maya', msg.content);
+    });
+    chatEl.scrollTop = chatEl.scrollHeight;
+  }
+
+  function addRowToDom(role, text, isError){
+    const row = document.createElement('div');
+    row.className = 'row ' + role;
+
+    if(role === 'maya'){
+      const avatar = document.createElement('div');
+      avatar.className = 'avatar-mini';
+      row.appendChild(avatar);
+    }
+
+    const wrap = document.createElement('div');
+    wrap.className = 'bubble-wrap';
+
+    const bubble = document.createElement('div');
+    bubble.className = 'bubble' + (isError ? ' error-bubble' : '');
+    bubble.textContent = text;
+    wrap.appendChild(bubble);
+
+    if(role === 'maya' && !isError && text !== '...' && text !== 'Pesquisando...'){
+      const copyBtn = document.createElement('button');
+      copyBtn.className = 'copy-btn';
+      copyBtn.textContent = '📋 Copiar';
+      copyBtn.addEventListener('click', () => {
+        navigator.clipboard.writeText(bubble.textContent).then(() => {
+          copyBtn.textContent = '✓ Copiado';
+          setTimeout(() => { copyBtn.textContent = '📋 Copiar'; }, 1800);
+        }).catch(() => {
+          copyBtn.textContent = 'Não foi possível copiar';
+        });
+      });
+      wrap.appendChild(copyBtn);
+    }
+
+    row.appendChild(wrap);
+
+    chatEl.appendChild(row);
+    chatEl.scrollTop = chatEl.scrollHeight;
+    return bubble;
+  }
+
+  input.addEventListener('input', () => {
+    input.style.height = 'auto';
+    input.style.height = Math.min(input.scrollHeight, 140) + 'px';
+  });
+
+  input.addEventListener('keydown', (e) => {
+    if(e.key === 'Enter' && !e.shiftKey){
+      e.preventDefault();
+      send();
+    }
+  });
+
+  sendBtn.addEventListener('click', send);
+
+  // ---------- Voice input ----------
+  const micBtn = document.getElementById('micBtn');
+  const micModal = document.getElementById('micModal');
+  const micAccept = document.getElementById('micAccept');
+  const micDecline = document.getElementById('micDecline');
+  const SpeechRecognitionAPI = window.SpeechRecognition || window.webkitSpeechRecognition;
+  let recognition = null;
+  let isRecording = false;
+
+  if(SpeechRecognitionAPI){
+    recognition = new SpeechRecognitionAPI();
+    recognition.lang = 'pt-BR';
+    recognition.interimResults = false;
+    recognition.maxAlternatives = 1;
+
+    recognition.onstart = () => {
+      isRecording = true;
+      micBtn.classList.add('recording');
+    };
+
+    recognition.onresult = (event) => {
+      const transcript = event.results[0][0].transcript;
+      input.value = transcript;
+      send();
+    };
+
+    recognition.onerror = (event) => {
+      isRecording = false;
+      micBtn.classList.remove('recording');
+      let msg = 'Não consegui usar o microfone agora. Tenta de novo.';
+      if(event.error === 'not-allowed' || event.error === 'permission-denied'){
+        msg = 'Preciso da permissão do microfone pra te ouvir. Verifica isso nas configurações do navegador (ícone de cadeado/site na barra de endereço).';
+      } else if(event.error === 'no-speech'){
+        msg = 'Não ouvi nada. Tenta falar de novo.';
+      } else if(event.error === 'network'){
+        msg = 'Falha de rede no reconhecimento de voz. Tenta de novo.';
+      }
+      addRowToDom('maya', msg, true);
+    };
+
+    recognition.onend = () => {
+      isRecording = false;
+      micBtn.classList.remove('recording');
+    };
+
+    micBtn.addEventListener('click', () => {
+      if(isRecording){
+        recognition.stop();
+        return;
+      }
+      micModal.classList.add('open');
+    });
+
+    micAccept.addEventListener('click', () => {
+      micModal.classList.remove('open');
+      if(!window.isSecureContext){
+        addRowToDom('maya', 'O microfone só funciona quando o site é aberto em HTTPS (ou localhost). Nessa pré-visualização o navegador pode bloquear o acesso sem nem avisar — ao publicar o site num domínio com HTTPS, o pedido de permissão vai aparecer normalmente.', true);
+        return;
+      }
+      try{
+        recognition.abort();
+      } catch(e){ /* nothing was running, ignore */ }
+      setTimeout(() => {
+        try{
+          isRecording = false;
+          recognition.start();
+        } catch(err){
+          addRowToDom('maya', 'Não consegui iniciar o microfone: ' + err.message, true);
+        }
+      }, 50);
+    });
+
+    micDecline.addEventListener('click', () => {
+      micModal.classList.remove('open');
+    });
+  } else {
+    micBtn.addEventListener('click', () => {
+      addRowToDom('maya', 'Seu navegador não suporta entrada por voz. Tenta pelo Chrome ou Edge.', true);
+    });
+  }
+  newChatBtn.addEventListener('click', createConversation);
+
+  convToggle.addEventListener('click', openConv);
+  panelOverlay.addEventListener('click', closePanels);
+  document.getElementById('convClose').addEventListener('click', closePanels);
+
+  toneChips.forEach(chip => {
+    chip.addEventListener('click', () => {
+      toneChips.forEach(c => c.classList.remove('active'));
+      chip.classList.add('active');
+      currentTone = chip.dataset.tone;
+    });
+  });
+
+  async function send(){
+    const text = input.value.trim();
+    if(!text || isThinking) return;
+
+    const conv = getCurrent();
+    if(!conv) return;
+
+    if(conv.messages.length === 0){
+      chatEl.innerHTML = '';
+    }
+    if(!conv.title){
+      conv.title = text.length > 34 ? text.slice(0, 34) + '…' : text;
+      renderConvList();
+    }
+
+    addRowToDom('user', text);
+    conv.messages.push({ role: 'user', content: text });
+    input.value = '';
+    input.style.height = 'auto';
+
+    isThinking = true;
+    sendBtn.disabled = true;
+    headerOrb.classList.add('thinking');
+    const isResearchMode = (currentTone === 'academico' || currentTone === 'juridico');
+    const thinkingBubble = addRowToDom('maya', isResearchMode ? 'Pesquisando...' : '...');
+
+    try{
+      const requestBody = {
+        model: "claude-haiku-4-5-20251001",
+        max_tokens: 1000,
+        system: TONE_PROMPTS[currentTone],
+        messages: conv.messages
+      };
+
+      if(isResearchMode){
+        requestBody.tools = [{ type: "web_search_20250305", name: "web_search" }];
+        requestBody.max_tokens = 2000;
+      }
+
+      let response;
+      try{
+        response = await fetch("/.netlify/functions/chat", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(requestBody)
+        });
+        if(!response.ok && response.status === 404) throw new Error('netlify-function-not-found');
+      } catch(netlifyErr){
+        response = await fetch("https://api.anthropic.com/v1/messages", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(requestBody)
+        });
+      }
+
+      const data = await response.json();
+      const replyText = (data.content || [])
+        .filter(b => b.type === 'text')
+        .map(b => b.text)
+        .join('\n')
+        || 'Desculpa, não consegui gerar uma resposta agora.';
+
+      thinkingBubble.textContent = replyText;
+      conv.messages.push({ role: 'assistant', content: replyText });
+      saveConversations();
+
+      const copyBtn = document.createElement('button');
+      copyBtn.className = 'copy-btn';
+      copyBtn.textContent = '📋 Copiar';
+      copyBtn.addEventListener('click', () => {
+        navigator.clipboard.writeText(thinkingBubble.textContent).then(() => {
+          copyBtn.textContent = '✓ Copiado';
+          setTimeout(() => { copyBtn.textContent = '📋 Copiar'; }, 1800);
+        }).catch(() => {
+          copyBtn.textContent = 'Não foi possível copiar';
+        });
+      });
+      thinkingBubble.parentNode.appendChild(copyBtn);
+
+    } catch(err){
+      thinkingBubble.textContent = 'Ops, algo deu errado ao falar com a PEJU. Tenta de novo em instantes.';
+      thinkingBubble.classList.add('error-bubble');
+      console.error('PEJU API error:', err);
+    } finally{
+      isThinking = false;
+      sendBtn.disabled = false;
+      headerOrb.classList.remove('thinking');
+      chatEl.scrollTop = chatEl.scrollHeight;
+    }
+  }
+
+  loadConversations();
+</script>
+
+</body>
+</html>
